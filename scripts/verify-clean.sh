@@ -47,7 +47,16 @@ fi
 echo "✅ 引用文件都在"
 
 echo "=== 3. AppIcon 检查 ==="
-python3 -c "from PIL import Image; im = Image.open('DeviceKit/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'); assert im.size == (1024, 1024), im.size; print('✅ AppIcon 1024x1024 PNG')"
+python3 - <<'PYEOF'
+import struct
+p = 'DeviceKit/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'
+with open(p, 'rb') as f:
+    data = f.read(33)
+assert data[:8] == b'\x89PNG\r\n\x1a\n', '不是 PNG'
+w, h = struct.unpack('>II', data[16:24])
+assert (w, h) == (1024, 1024), (w, h)
+print('✅ AppIcon 1024x1024 PNG')
+PYEOF
 
 echo "=== 4. 版本一致性检查 ==="
 PBX_VERSION=$(grep -m1 'MARKETING_VERSION = ' DeviceKit.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = //; s/;.*//')
